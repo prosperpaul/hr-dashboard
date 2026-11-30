@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
+import { canManageRecruitment, canManageUsers } from "@/lib/permissions";
 
 /*
   ONE place that lists every page in the app. Both navigations read it:
@@ -20,15 +21,18 @@ import {
   So adding a page here makes it appear in both automatically.
 
   Each item has: a label, the URL, an icon, and optional flags:
-  `adminOnly` hides it from non-Admins, `soon` marks unbuilt features,
-  `tab` + `tabLabel` put it on the phone tab bar (with a shorter name).
+  `requires` hides it from roles that would just hit an access-denied page
+  (it reads the SAME permission check the page itself enforces, so a nav
+  link can never promise access the server won't grant), `soon` marks
+  unbuilt features, `tab` + `tabLabel` put it on the phone tab bar (with a
+  shorter name).
 */
 export type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
   soon?: boolean;
-  adminOnly?: boolean;
+  requires?: (role?: string | null) => boolean;
   tab?: boolean;
   tabLabel?: string;
 };
@@ -52,7 +56,10 @@ export const navSections: NavSection[] = [
     items: [
       { label: "Leave", href: "/leave", icon: CalendarDays, tab: true },
       { label: "Attendance", href: "/attendance", icon: Clock },
-      { label: "Recruitment", href: "/recruitment", icon: UserPlus },
+      // Candidate data is sensitive — Admin/HR/Manager only (mirrors the
+      // page's own gate). A plain Employee never sees this link, so they
+      // never land on an access-denied screen.
+      { label: "Recruitment", href: "/recruitment", icon: UserPlus, requires: canManageRecruitment },
       { label: "Performance", href: "/performance", icon: TrendingUp },
       { label: "Payroll", href: "/payroll", icon: Wallet },
     ],
@@ -60,16 +67,16 @@ export const navSections: NavSection[] = [
   {
     heading: "System",
     items: [
-      { label: "User accounts", href: "/users", icon: ShieldCheck, adminOnly: true },
+      { label: "User accounts", href: "/users", icon: ShieldCheck, requires: canManageUsers },
       { label: "Settings", href: "/settings", icon: Settings },
     ],
   },
 ];
 
-/** The sections a given role may see (admin-only links removed, empty sections dropped). */
+/** The sections a given role may see (links they can't use removed, empty sections dropped). */
 export function visibleSections(role?: string | null): NavSection[] {
   return navSections
-    .map((s) => ({ ...s, items: s.items.filter((i) => !i.adminOnly || role === "Admin") }))
+    .map((s) => ({ ...s, items: s.items.filter((i) => !i.requires || i.requires(role)) }))
     .filter((s) => s.items.length > 0);
 }
 
