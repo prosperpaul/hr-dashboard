@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { canManageEmployees } from "@/lib/permissions";
-import type { Employee, EmployeeStatus } from "@/lib/sample-data";
+import { employeeStatuses, type Employee, type EmployeeStatus } from "@/lib/sample-data";
 
 // The fields needed to create/update an employee. Department is chosen by id
 // (the foreign key); it may be null for an unassigned employee.
@@ -61,29 +62,67 @@ function toEmployee(rec: EmployeeRecord): Employee {
   };
 }
 
+/*
+  Checks shared by createEmployee and updateEmployee, run BEFORE either
+  touches the database:
+    - status must be one of the three real statuses (mirrors the check
+      bulkSetStatus already makes, just below).
+    - a chosen department must still exist (mirrors bulkSetDepartment) —
+      otherwise a stale form (the department was deleted in another tab)
+      would fail with a raw, unfriendly foreign-key error instead.
+*/
+async function validateEmployeeInput(data: EmployeeInput): Promise<void> {
+  if (!employeeStatuses.includes(data.status)) {
+    throw new Error("Invalid status.");
+  }
+  if (data.departmentId) {
+    const exists = await prisma.department.findUnique({ where: { id: data.departmentId }, select: { id: true } });
+    if (!exists) throw new Error("That department no longer exists.");
+  }
+}
+
 // CREATE — add a new employee to the database.
 export async function createEmployee(data: EmployeeInput): Promise<Employee> {
   await assertCanManageEmployees();
-  const rec = await prisma.employee.create({
-    data,
-    include: { department: true }, // pull the related dept so we can show its name
-  });
-  revalidatePath("/employees"); // tell Next.js the page's data changed
-  revalidatePath("/departments"); // headcounts may have changed too
-  return toEmployee(rec);
+  await validateEmployeeInput(data);
+  try {
+    const rec = await prisma.employee.create({
+      data,
+      include: { department: true }, // pull the related dept so we can show its name
+    });
+    revalidatePath("/employees"); // tell Next.js the page's data changed
+    revalidatePath("/departments"); // headcounts may have changed too
+    return toEmployee(rec);
+  } catch (err) {
+    // Email has a unique constraint — turn the raw DB error into the same
+    // kind of friendly message department-actions.ts and user-actions.ts
+    // already give for their own unique fields (name, email).
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new Error("An employee with that email already exists.");
+    }
+    throw err;
+  }
 }
 
 // UPDATE — change an existing employee.
 export async function updateEmployee(id: string, data: EmployeeInput): Promise<Employee> {
   await assertCanManageEmployees();
-  const rec = await prisma.employee.update({
-    where: { id },
-    data,
-    include: { department: true },
-  });
-  revalidatePath("/employees");
-  revalidatePath("/departments");
-  return toEmployee(rec);
+  await validateEmployeeInput(data);
+  try {
+    const rec = await prisma.employee.update({
+      where: { id },
+      data,
+      include: { department: true },
+    });
+    revalidatePath("/employees");
+    revalidatePath("/departments");
+    return toEmployee(rec);
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new Error("An employee with that email already exists.");
+    }
+    throw err;
+  }
 }
 
 // DELETE — remove an employee.
@@ -130,7 +169,7 @@ export async function bulkSetDepartment(ids: string[], departmentId: string | nu
 export async function bulkSetStatus(ids: string[], status: EmployeeStatus): Promise<number> {
   await assertCanManageEmployees();
   const list = cleanIds(ids);
-  if (!["Active", "On Leave", "Remote"].includes(status)) throw new Error("Invalid status.");
+  if (!employeeStatuses.includes(status)) throw new Error("Invalid status.");
   const { count } = await prisma.employee.updateMany({ where: { id: { in: list } }, data: { status } });
   revalidateEmployeePages();
   return count;

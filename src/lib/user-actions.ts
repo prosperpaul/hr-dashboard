@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
-import { canManageUsers } from "@/lib/permissions";
+import { canManageUsers, ROLES } from "@/lib/permissions";
 import { isDemoUser, DEMO_LOCKED_MESSAGE } from "@/lib/demo";
 
 /*
@@ -84,6 +84,15 @@ async function requireAdmin() {
 export async function createUser(data: UserInput): Promise<UserRow> {
   await requireAdmin();
 
+  // role is a plain string column, not a database enum — nothing stops a
+  // direct call from writing a role outside the four real ones. Every
+  // canManage*() check in permissions.ts does a strict `=== "Admin"` (etc.)
+  // comparison, so a typo'd or made-up role would otherwise silently end up
+  // with NO permissions anywhere, with nothing explaining why.
+  if (!ROLES.includes(data.role as (typeof ROLES)[number])) {
+    throw new Error("Please choose a valid role.");
+  }
+
   const password = data.password?.trim();
   if (!password || password.length < 8) {
     throw new Error("Password must be at least 8 characters.");
@@ -114,6 +123,10 @@ export async function createUser(data: UserInput): Promise<UserRow> {
 // UPDATE — change an account's name/role, and optionally reset the password.
 export async function updateUser(id: string, data: UserInput): Promise<UserRow> {
   const session = await requireAdmin();
+
+  if (!ROLES.includes(data.role as (typeof ROLES)[number])) {
+    throw new Error("Please choose a valid role.");
+  }
 
   // Safety: an Admin can't demote THEMSELVES out of Admin (avoids lock-out).
   if (session.user.id === id && data.role !== "Admin") {

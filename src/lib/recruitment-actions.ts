@@ -46,8 +46,11 @@ export async function updateJob(id: string, data: JobInput): Promise<void> {
       title: data.title.trim(),
       departmentId: data.departmentId || null,
       location: data.location.trim() || null,
-      type: data.type,
-      status: data.status,
+      // Same fallback as createJob: an unrecognized value (a stale form, a
+      // tampered request) falls back to a safe default instead of writing
+      // an out-of-enum string that the UI's status/type filters won't match.
+      type: EMPLOYMENT_TYPES.includes(data.type as (typeof EMPLOYMENT_TYPES)[number]) ? data.type : "Full-time",
+      status: JOB_STATUSES.includes(data.status as (typeof JOB_STATUSES)[number]) ? data.status : "Open",
       description: data.description.trim() || null,
     },
   });
@@ -66,6 +69,11 @@ export async function createCandidate(data: CandidateInput): Promise<void> {
   await assertCanManage();
   if (!data.jobId) throw new Error("Missing job.");
   if (!data.name.trim()) throw new Error("Please enter the candidate's name.");
+  // The job might have been deleted (e.g. in another tab) after this form
+  // was opened. Check first, so that case gets a clear message instead of
+  // a raw foreign-key error from Prisma.
+  const job = await prisma.job.findUnique({ where: { id: data.jobId }, select: { id: true } });
+  if (!job) throw new Error("That job no longer exists.");
   await prisma.candidate.create({
     data: {
       jobId: data.jobId,

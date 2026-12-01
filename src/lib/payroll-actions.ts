@@ -31,31 +31,37 @@ export async function createPayRun(period: string): Promise<void> {
   const p = period.trim();
   if (!p) throw new Error("Please enter a pay period (e.g. 2026-07).");
 
-  let run;
+  // Check this FIRST, before creating anything — otherwise a run with no
+  // payslips is left behind when this throws, and since the period is
+  // unique, nobody can retry with the same period without first finding
+  // and deleting that orphaned row.
+  const employees = await prisma.employee.findMany({
+    where: { salary: { gt: 0 } },
+    select: { id: true, salary: true },
+  });
+  if (employees.length === 0) {
+    throw new Error("No employees have a salary set yet. Set salaries first.");
+  }
+
   try {
-    run = await prisma.payRun.create({ data: { period: p, status: "Draft" } });
+    // Create the run AND its payslips together, as one all-or-nothing unit.
+    // If the payslip insert ever fails, Prisma rolls the run creation back
+    // too, instead of leaving a run with zero payslips sitting in the DB.
+    await prisma.$transaction(async (tx) => {
+      const run = await tx.payRun.create({ data: { period: p, status: "Draft" } });
+      await tx.payslip.createMany({
+        data: employees.map((e) => {
+          const { gross, deductions, net } = computePayslip(e.salary);
+          return { payRunId: run.id, employeeId: e.id, gross, deductions, net };
+        }),
+      });
+    });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       throw new Error(`A pay run already exists for ${p}.`);
     }
     throw err;
   }
-
-  const employees = await prisma.employee.findMany({
-    where: { salary: { gt: 0 } },
-    select: { id: true, salary: true },
-  });
-
-  if (employees.length === 0) {
-    throw new Error("No employees have a salary set yet. Set salaries first.");
-  }
-
-  await prisma.payslip.createMany({
-    data: employees.map((e) => {
-      const { gross, deductions, net } = computePayslip(e.salary);
-      return { payRunId: run.id, employeeId: e.id, gross, deductions, net };
-    }),
-  });
   revalidatePath("/payroll");
 }
 
