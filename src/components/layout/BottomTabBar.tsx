@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, LogOut, Menu, Mail, Sun, Moon } from "lucide-react";
+import { ChevronRight, LogOut, Mail, Sun, Moon } from "lucide-react";
 import { tabItems, visibleSections, isActivePath } from "@/lib/nav";
 import { logout } from "@/lib/auth-actions";
 import BottomSheet from "@/components/ui/BottomSheet";
@@ -19,9 +19,9 @@ type NavUser = { name?: string | null; email?: string | null; role?: string | nu
 
   • A white bar fixed to the bottom with a hairline on top. The most-used
     pages (Home, People, Leave — the items marked `tab` in lib/nav.ts) plus
-    "More". The current page gets a butter-yellow pill behind its icon and a
-    bold navy label; the others are muted.
-  • "More" opens the workspace menu as a bottom sheet: who's signed in, every
+    a "You" tab showing your initials. The current page gets a butter-yellow
+    pill behind its icon and a bold navy label; the others are muted.
+  • "You" opens the workspace menu as a bottom sheet: who's signed in, every
     other page as a list row, the Light/Dark switch and Sign out.
 
   `pb-safe` adds the phone's home-bar strip under the icons so they're never
@@ -54,9 +54,27 @@ export default function BottomTabBar({ user, badges = {} }: { user: NavUser; bad
             </li>
           ))}
           <li className="min-w-0">
+            {/* The menu tab is YOU: your initials in a navy circle (the sheet it
+                opens starts with who's signed in). When it's active it gets a
+                butter-yellow ring instead of the pill the other tabs use. */}
             <TabButton
-              label="More"
-              icon={<Menu className="h-5 w-5" aria-hidden />}
+              label="You"
+              srLabel="open workspace menu"
+              pill={false}
+              icon={
+                <span
+                  aria-hidden
+                  className={`grid size-7 place-items-center rounded-full bg-navy text-label-sm leading-none font-bold text-on-navy transition-shadow ${
+                    !onTab || moreOpen
+                      ? "ring-2 ring-accent ring-offset-2 ring-offset-surface"
+                      : // faint outline so the navy circle still shows on the
+                        // dark theme's navy bar (same trick as the top bar avatar)
+                        "ring-1 ring-on-navy/40"
+                  }`}
+                >
+                  {initialsOf(user.name)}
+                </span>
+              }
               active={!onTab || moreOpen}
               badge={moreBadge}
               onClick={() => setMoreOpen(true)}
@@ -158,28 +176,38 @@ export default function BottomTabBar({ user, badges = {} }: { user: NavUser; bad
   );
 }
 
-/* One tab: icon (on a butter pill when active) above a short label. */
+/*
+  One tab: icon (on a butter pill when active) above a short label.
+  `pill={false}` skips the pill, for an icon that shows its own active state
+  (the avatar). `srLabel` is extra text for screen readers only.
+*/
 function TabButton({
   href,
   label,
+  srLabel,
   icon,
   active,
   badge,
+  pill = true,
   onClick,
   expanded,
 }: {
   href?: string;
   label: string;
+  srLabel?: string;
   icon: React.ReactNode;
   active: boolean;
   badge: number;
+  pill?: boolean;
   onClick?: () => void;
   expanded?: boolean;
 }) {
   const inner = (
     <>
       <span
-        className={`relative grid h-8 w-14 place-items-center rounded-full transition-colors ${active ? "bg-accent text-on-accent" : "text-ink-muted"}`}
+        className={`relative grid h-8 w-14 place-items-center rounded-full transition-colors ${
+          !pill ? "" : active ? "bg-accent text-on-accent" : "text-ink-muted"
+        }`}
       >
         {icon}
         {badge > 0 && (
@@ -190,6 +218,7 @@ function TabButton({
       </span>
       <span className={`truncate text-label-sm ${active ? "font-bold text-ink" : "text-ink-muted"}`}>
         {label}
+        {srLabel && <span className="sr-only">, {srLabel}</span>}
         {badge > 0 && <span className="sr-only">, {badge} pending</span>}
       </span>
     </>
