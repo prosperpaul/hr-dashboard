@@ -5,7 +5,7 @@ import { Award, CheckCircle2, Send } from "lucide-react";
 import { ratingLabel, type ReviewRow } from "@/lib/performance";
 import { acknowledgeReview } from "@/lib/performance-actions";
 import Stars from "./Stars";
-import Avatar from "./Avatar";
+import Avatar from "@/components/ui/PersonAvatar";
 import EmptyState from "@/components/ui/EmptyState";
 import StatusText from "@/components/ui/StatusText";
 import { buttonClass } from "@/components/ui/button";

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { canManageDepartments } from "@/lib/permissions";
-import { initialsOf } from "@/lib/sample-data";
+import { initialsOf } from "@/lib/initials";
 import DepartmentsManager, { type DeptCard } from "@/components/departments/DepartmentsManager";
 
 const DAY = 86_400_000;

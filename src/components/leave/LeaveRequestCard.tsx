@@ -2,7 +2,7 @@
 
 import { CalendarDays, AlertTriangle, CheckCircle2, MessageSquareText, Check, X, Trash2 } from "lucide-react";
 import { ALLOWANCE_TYPES, formatLeaveRange, leaveStyle, type LeaveRow } from "@/lib/leave";
-import Avatar from "./Avatar";
+import Avatar from "@/components/ui/PersonAvatar";
 
 /*
   Other people in the same department whose (non-declined) leave overlaps

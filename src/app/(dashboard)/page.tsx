@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { canManageLeave } from "@/lib/permissions";
-import { initialsOf } from "@/lib/sample-data";
+import { initialsOf } from "@/lib/initials";
 import { todayISO, minutesOfDay, APP_TIME_ZONE } from "@/lib/attendance";
 import HeroBand, { type HeadcountPoint } from "@/components/dashboard/HeroBand";
 import ApprovalQueue, { type PendingLeave } from "@/components/dashboard/ApprovalQueue";

@@ -141,15 +141,9 @@ type SeedEmployee = {
   startedAt: string;
 };
 
-// Turn a full name into initials, e.g. "Amara Okafor" -> "AO".
-export function initialsOf(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
+// initialsOf used to be duplicated here — every caller now imports the one
+// real copy from @/lib/initials instead, so there's only one place that
+// ever needs fixing.
 
 export const employees: SeedEmployee[] = [
   { id: "e1", name: "Amara Okafor", email: "amara.okafor@company.com", role: "Frontend Engineer", department: "Engineering", status: "Active", startedAt: "2024-11-04" },

@@ -2,7 +2,7 @@
 
 import { CalendarDays, AlertTriangle, CheckCircle2, Trash2, Info } from "lucide-react";
 import { ALLOWANCE_TYPES, formatLeaveRange, leaveStyle, type LeaveRow } from "@/lib/leave";
-import Avatar from "./Avatar";
+import Avatar from "@/components/ui/PersonAvatar";
 import { overlapsFor } from "./LeaveRequestCard";
 
 /*

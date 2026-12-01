@@ -3,7 +3,7 @@
 import { Check, X, Trash2 } from "lucide-react";
 import { formatLeaveRange, leaveStyle, type LeaveRow } from "@/lib/leave";
 import ResponsiveList from "@/components/ui/ResponsiveList";
-import Avatar from "./Avatar";
+import Avatar from "@/components/ui/PersonAvatar";
 
 /*
   A list of requests in ONE status (Pending / Approved / Declined),

@@ -7,7 +7,7 @@ import { ratingLabel, periodSortKey, type ReviewRow, type ReviewInput, type Perf
 import { createReview, updateReview, setReviewStatus, deleteReview } from "@/lib/performance-actions";
 import { deptBadgeClass } from "@/lib/dept-tint";
 import ReviewFormModal from "./ReviewFormModal";
-import Avatar from "./Avatar";
+import Avatar from "@/components/ui/PersonAvatar";
 import Stars from "./Stars";
 import ResponsiveList from "@/components/ui/ResponsiveList";
 import ListRow from "@/components/ui/ListRow";

@@ -7,7 +7,7 @@ import { deptBadgeClass } from "@/lib/dept-tint";
 import ResponsiveList from "@/components/ui/ResponsiveList";
 import ListRow from "@/components/ui/ListRow";
 import StatusText from "@/components/ui/StatusText";
-import Avatar from "./Avatar";
+import Avatar from "@/components/ui/PersonAvatar";
 
 export type BalanceRow = {
   id: string;

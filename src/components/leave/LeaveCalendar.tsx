@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, ChevronDown, Table2 } from "lucide-react";
 import { LEAVE_TYPES, leaveStyle, formatLeaveRange, type LeaveRow } from "@/lib/leave";
-import Avatar from "./Avatar";
+import Avatar from "@/components/ui/PersonAvatar";
 import StatusText from "@/components/ui/StatusText";
 
 const WEEKDAY = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];

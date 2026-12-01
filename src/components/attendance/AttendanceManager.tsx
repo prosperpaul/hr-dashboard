@@ -20,7 +20,7 @@ import {
 import StatusText from "@/components/ui/StatusText";
 import { ChipTabs } from "@/components/ui/Chips";
 import { inputClass } from "@/components/ui/form";
-import { initialsOf } from "@/lib/sample-data";
+import { initialsOf } from "@/lib/initials";
 import { deptTint } from "@/lib/dept-tint";
 import {
   formatTime,

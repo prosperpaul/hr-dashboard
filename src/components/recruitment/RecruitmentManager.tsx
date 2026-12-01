@@ -27,7 +27,7 @@ import ResponsiveList from "@/components/ui/ResponsiveList";
 import { buttonClass } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/form";
 import ConfirmSheet, { type Confirmation } from "@/components/employees/ConfirmSheet";
-import { initialsOf } from "@/lib/sample-data";
+import { initialsOf } from "@/lib/initials";
 import { deptTint, deptBadgeClass } from "@/lib/dept-tint";
 import { type JobRow, type JobInput, type CandidateInput, type CandidateRow } from "@/lib/recruitment";
 import { createJob, updateJob, deleteJob, createCandidate, setCandidateStage, deleteCandidate } from "@/lib/recruitment-actions";

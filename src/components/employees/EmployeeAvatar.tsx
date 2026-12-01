@@ -1,4 +1,4 @@
-import { initialsOf } from "@/lib/sample-data";
+import { initialsOf } from "@/lib/initials";
 import { deptTint } from "@/lib/dept-tint";
 
 /*

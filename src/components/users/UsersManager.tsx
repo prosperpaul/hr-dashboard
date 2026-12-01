@@ -10,7 +10,7 @@ import StatusText from "@/components/ui/StatusText";
 import Fab from "@/components/ui/Fab";
 import { buttonClass } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/form";
-import { initialsOf } from "@/lib/sample-data";
+import { initialsOf } from "@/lib/initials";
 import {
   ROLES,
   canManageEmployees,
