@@ -301,8 +301,8 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Test logins — shown while the project is being vetted (VETTING_MODE in
-              src/lib/demo.ts). Plain text so testers can read or copy them. */}
+          {/* Test logins — shown only in demo mode (NEXT_PUBLIC_DEMO_MODE, see
+              src/lib/demo.ts). Plain text so visitors can read or copy them. */}
           {DEMO_MODE && (
             <section aria-labelledby="test-logins" className="mt-6 rounded-xl border border-border bg-surface p-4">
               <h3 id="test-logins" className="text-eyebrow uppercase text-accent-ink">

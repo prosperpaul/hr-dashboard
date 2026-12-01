@@ -16,14 +16,16 @@
 */
 
 /*
-  ▶ VETTING SWITCH — while people are testing the project, this is `true`:
-    the login page shows the test accounts + password and one-click role
-    buttons, and the shared accounts can't change passwords or manage logins.
-    When vetting is over, change it to `false` (and push) to hide all of it.
-*/
-export const VETTING_MODE = true;
+  Demo mode is ON only where NEXT_PUBLIC_DEMO_MODE=true is set — the public
+  portfolio deployment on Vercel. Everywhere else (a real company's
+  deployment, or local dev without that line in .env) it's OFF by default,
+  so a real deployment can never accidentally show the shared logins or have
+  its data wiped by the nightly reset.
 
-export const DEMO_MODE = VETTING_MODE || process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  NEXT_PUBLIC_ values are baked in when the app is BUILT, so after changing
+  it in Vercel you must redeploy for it to take effect.
+*/
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
 // The password every test account uses (shown on the login page while vetting).
 export const DEMO_PASSWORD_HINT = "password123";
