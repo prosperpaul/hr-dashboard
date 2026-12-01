@@ -31,6 +31,21 @@ model User {
   updatedAt    DateTime  @updatedAt
 }
 
+// One FAILED login attempt. Used to slow down password guessing: too many
+// recent failures from the same IP (for one email, or overall) blocks further
+// tries for a while. See src/lib/login-throttle.ts. Rows are deleted after a
+// successful login and cleaned up after a day, so this table stays small.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  ip        String
+  email     String   // normalized (trimmed + lowercased)
+  createdAt DateTime @default(now())
+
+  @@index([ip, email, createdAt]) // "failures for this email from this IP"
+  @@index([ip, createdAt])        // "failures from this IP overall"
+  @@index([createdAt])            // cleanup of old rows
+}
+
 // A "Department" is a team in the company (Engineering, Sales, …).
 model Department {
   id          String   @id @default(cuid())

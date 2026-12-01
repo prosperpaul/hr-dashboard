@@ -1,7 +1,7 @@
 "use server";
 
 import { signIn, signOut } from "@/auth";
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { DEMO_MODE, DEMO_ACCOUNTS } from "@/lib/demo";
 
 /*
@@ -28,6 +28,10 @@ export async function login(
     // Auth.js signals a SUCCESSFUL sign-in by THROWING a special redirect
     // error. We must let that bubble up — only real auth failures are
     // AuthError, which we turn into a friendly message.
+    // Too many failed attempts from this connection (see lib/login-throttle.ts).
+    if (error instanceof CredentialsSignin && error.code === "rate_limited") {
+      return { error: "Too many failed attempts. Please wait 15 minutes and try again." };
+    }
     if (error instanceof AuthError) {
       return { error: "Invalid email or password. Please try again." };
     }

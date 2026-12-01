@@ -1,8 +1,19 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { clientIp, isLoginBlocked, recordFailedLogin, clearFailedLogins } from "@/lib/login-throttle";
 import { authConfig } from "./auth.config";
+
+/*
+  Thrown when an IP has failed too many logins recently. Auth.js passes the
+  `code` through to our login action (src/lib/auth-actions.ts), which shows a
+  "too many attempts" message instead of the usual "invalid email or password".
+  The code says nothing about WHICH part was wrong, so it reveals nothing.
+*/
+export class TooManyAttempts extends CredentialsSignin {
+  code = "rate_limited";
+}
 
 /*
   The FULL Auth.js config. It reuses the lightweight base (auth.config.ts) and
@@ -74,7 +85,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         failure (Auth.js turns that into a generic "invalid credentials" error,
         so we never reveal WHICH part was wrong).
       */
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         // Normalize the email (trim + lowercase) so a stray space or an
         // auto-capitalized first letter still matches the stored account.
         const email = (credentials?.email as string | undefined)?.trim().toLowerCase();
@@ -82,11 +93,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         if (!email || !password) return null;
 
-        const user = await prisma.user.findUnique({ where: { email } });
-        if (!user) return null;
+        // Too many recent failures from this IP? Refuse BEFORE checking the
+        // password, so a blocked attacker learns nothing from further tries.
+        const ip = clientIp(request);
+        if (await isLoginBlocked(ip, email)) throw new TooManyAttempts();
 
-        const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-        if (!passwordMatches) return null;
+        const user = await prisma.user.findUnique({ where: { email } });
+        // Unknown email and wrong password are recorded the same way, so the
+        // limit also covers guessing which emails have accounts.
+        const passwordMatches = user ? await bcrypt.compare(password, user.passwordHash) : false;
+        if (!user || !passwordMatches) {
+          await recordFailedLogin(ip, email);
+          return null;
+        }
+
+        await clearFailedLogins(ip, email);
 
         // Return only the safe fields (NEVER the password hash).
         return {
