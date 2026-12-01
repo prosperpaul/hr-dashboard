@@ -19,6 +19,49 @@ import { authConfig } from "./auth.config";
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
 
+  callbacks: {
+    ...authConfig.callbacks,
+
+    /*
+      Same base behaviour as the lightweight config (copy id + role onto the
+      token at sign-in), PLUS one thing the light config can't do because it
+      has no Prisma: on every call AFTER sign-in, re-read the role from the
+      DATABASE and overwrite whatever the token already says.
+
+      Why this matters: a JWT session is normally "trust what's in the
+      cookie" — so if an Admin demotes someone, or deletes their account,
+      that person's existing browser session would otherwise keep acting on
+      the OLD role until the cookie expires on its own. This closes that
+      gap the same way the rest of the app already closes it for
+      `employeeId` (every server action re-fetches that fresh from the DB
+      too — see leave-actions.ts) — never trust a role that was only ever
+      true at login time.
+
+      This only runs here, in the FULL config used by pages/server actions
+      (which already touch Prisma for the page's own data), not in
+      auth.config.ts's lightweight copy used by proxy.ts on every request —
+      proxy never reads `role`, so it stays fast and DB-free as intended.
+    */
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.role = (user as { role?: string }).role;
+        return token; // just signed in — what we set IS the current role
+      }
+      if (token.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true },
+        });
+        // undefined if the account was deleted — every canManage*() check
+        // in lib/permissions.ts does a strict `=== "Admin"` etc. comparison,
+        // so an undefined role simply fails all of them.
+        token.role = dbUser?.role;
+      }
+      return token;
+    },
+  },
+
   providers: [
     Credentials({
       credentials: {
