@@ -31,6 +31,7 @@ import { initialsOf } from "@/lib/initials";
 import { deptTint, deptBadgeClass } from "@/lib/dept-tint";
 import { type JobRow, type JobInput, type CandidateInput, type CandidateRow } from "@/lib/recruitment";
 import { createJob, updateJob, deleteJob, createCandidate, setCandidateStage, deleteCandidate } from "@/lib/recruitment-actions";
+import { unwrap } from "@/lib/unwrap";
 import JobFormModal from "./JobFormModal";
 import CandidateFormModal from "./CandidateFormModal";
 
@@ -310,20 +311,20 @@ export default function RecruitmentManager({
     });
   }
   const handleSaveJob = (data: JobInput, id?: string) =>
-    run(() => (id ? updateJob(id, data) : createJob(data)), () => setJobModalOpen(false));
+    run(() => (id ? unwrap(updateJob(id, data)) : unwrap(createJob(data))), () => setJobModalOpen(false));
   function handleDeleteJob(job: JobRow) {
     const msg = job.candidates.length ? `Delete "${job.title}" and its ${job.candidates.length} candidate(s)?` : `Delete "${job.title}"?`;
-    setConfirmation({ title: "Delete job?", message: msg, confirmLabel: "Delete job", danger: true, onConfirm: () => run(() => deleteJob(job.id)) });
+    setConfirmation({ title: "Delete job?", message: msg, confirmLabel: "Delete job", danger: true, onConfirm: () => run(() => unwrap(deleteJob(job.id))) });
   }
-  const handleAddCandidate = (data: CandidateInput) => run(() => createCandidate(data), () => setCandidateModal(null));
-  const move = (c: Card, stage: string) => run(() => setCandidateStage(c.id, stage));
+  const handleAddCandidate = (data: CandidateInput) => run(() => unwrap(createCandidate(data)), () => setCandidateModal(null));
+  const move = (c: Card, stage: string) => run(() => unwrap(setCandidateStage(c.id, stage)));
   function remove(c: Card) {
     setConfirmation({
       title: "Remove candidate?",
       message: `Remove ${c.name} from the ${c.job.title} pipeline?`,
       confirmLabel: "Remove",
       danger: true,
-      onConfirm: () => run(() => deleteCandidate(c.id)),
+      onConfirm: () => run(() => unwrap(deleteCandidate(c.id))),
     });
   }
   function openAddCandidate(stage = "Applied") {

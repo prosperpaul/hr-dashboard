@@ -14,6 +14,7 @@ import {
   type AttendanceRow,
 } from "@/lib/attendance";
 import { clockIn, clockOut, deleteAttendance } from "@/lib/attendance-actions";
+import { unwrap } from "@/lib/unwrap";
 import AttendanceStatusBadge, { AttendanceStatusText } from "./AttendanceStatusBadge";
 import ResponsiveList from "@/components/ui/ResponsiveList";
 import ListRow from "@/components/ui/ListRow";
@@ -66,7 +67,7 @@ export default function MyAttendance({
   function doClockIn() {
     startTransition(async () => {
       try {
-        await clockIn();
+        await unwrap(clockIn());
         const now = new Date().toISOString();
         const status = isLate(now) ? "Late" : "Present";
         setList((prev) => {
@@ -96,7 +97,7 @@ export default function MyAttendance({
   function doClockOut() {
     startTransition(async () => {
       try {
-        await clockOut();
+        await unwrap(clockOut());
         const now = new Date().toISOString();
         setList((prev) => prev.map((r) => (r.date === today ? { ...r, clockOut: now } : r)));
       } catch (err) {
@@ -115,7 +116,7 @@ export default function MyAttendance({
         setMessage("");
         startTransition(async () => {
           try {
-            await deleteAttendance(row.id);
+            await unwrap(deleteAttendance(row.id));
             setList((prev) => prev.filter((r) => r.id !== row.id));
             setMessage("Record deleted");
           } catch (err) {

@@ -34,6 +34,7 @@ import {
   type AttendanceRow,
 } from "@/lib/attendance";
 import { deleteAttendance } from "@/lib/attendance-actions";
+import { unwrap } from "@/lib/unwrap";
 import AttendanceStatusBadge, { AttendanceStatusText, attendanceDot, attendanceLabel } from "./AttendanceStatusBadge";
 import ResponsiveList, { type Column } from "@/components/ui/ResponsiveList";
 import ListRow from "@/components/ui/ListRow";
@@ -354,7 +355,7 @@ export default function AttendanceManager({
         setMessage("");
         startTransition(async () => {
           try {
-            await deleteAttendance(row.id);
+            await unwrap(deleteAttendance(row.id));
             router.refresh(); // reload from the server so every number stays correct
             setMessage(`Deleted ${row.employeeName}'s record`);
           } catch (err) {

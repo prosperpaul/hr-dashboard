@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { setLeaveStatus } from "@/lib/leave-actions";
+import { unwrap } from "@/lib/unwrap";
 import { deptTint } from "@/lib/dept-tint";
 
 export type PendingLeave = {
@@ -31,7 +32,7 @@ export default function ApprovalQueue({ requests }: { requests: PendingLeave[] }
     setBusyId(id);
     startTransition(async () => {
       try {
-        await setLeaveStatus(id, status);
+        await unwrap(setLeaveStatus(id, status));
       } catch (e) {
         setError(e instanceof Error ? e.message : "Something went wrong.");
       } finally {

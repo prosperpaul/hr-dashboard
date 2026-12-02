@@ -1,5 +1,7 @@
 "use server";
 
+import { ActionError, toResult, type ActionResult } from "@/lib/action-result";
+import { assertNotDemo } from "@/lib/demo-guard";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +32,7 @@ export type EmployeeInput = {
 async function assertCanManageEmployees(): Promise<void> {
   const session = await auth();
   if (!canManageEmployees(session?.user?.role)) {
-    throw new Error("Not authorized to manage employees.");
+    throw new ActionError("Not authorized to manage employees.");
   }
 }
 
@@ -73,64 +75,71 @@ function toEmployee(rec: EmployeeRecord): Employee {
 */
 async function validateEmployeeInput(data: EmployeeInput): Promise<void> {
   if (!employeeStatuses.includes(data.status)) {
-    throw new Error("Invalid status.");
+    throw new ActionError("Invalid status.");
   }
   if (data.departmentId) {
     const exists = await prisma.department.findUnique({ where: { id: data.departmentId }, select: { id: true } });
-    if (!exists) throw new Error("That department no longer exists.");
+    if (!exists) throw new ActionError("That department no longer exists.");
   }
 }
 
 // CREATE — add a new employee to the database.
-export async function createEmployee(data: EmployeeInput): Promise<Employee> {
-  await assertCanManageEmployees();
-  await validateEmployeeInput(data);
-  try {
-    const rec = await prisma.employee.create({
-      data,
-      include: { department: true }, // pull the related dept so we can show its name
-    });
-    revalidatePath("/employees"); // tell Next.js the page's data changed
-    revalidatePath("/departments"); // headcounts may have changed too
-    return toEmployee(rec);
-  } catch (err) {
-    // Email has a unique constraint — turn the raw DB error into the same
-    // kind of friendly message department-actions.ts and user-actions.ts
-    // already give for their own unique fields (name, email).
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      throw new Error("An employee with that email already exists.");
+export async function createEmployee(data: EmployeeInput): Promise<ActionResult<Employee>> {
+  return toResult(async () => {
+    await assertCanManageEmployees();
+    await validateEmployeeInput(data);
+    try {
+      const rec = await prisma.employee.create({
+        data,
+        include: { department: true }, // pull the related dept so we can show its name
+      });
+      revalidatePath("/employees"); // tell Next.js the page's data changed
+      revalidatePath("/departments"); // headcounts may have changed too
+      return toEmployee(rec);
+    } catch (err) {
+      // Email has a unique constraint — turn the raw DB error into the same
+      // kind of friendly message department-actions.ts and user-actions.ts
+      // already give for their own unique fields (name, email).
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        throw new ActionError("An employee with that email already exists.");
+      }
+      throw err;
     }
-    throw err;
-  }
+  });
 }
 
 // UPDATE — change an existing employee.
-export async function updateEmployee(id: string, data: EmployeeInput): Promise<Employee> {
-  await assertCanManageEmployees();
-  await validateEmployeeInput(data);
-  try {
-    const rec = await prisma.employee.update({
-      where: { id },
-      data,
-      include: { department: true },
-    });
-    revalidatePath("/employees");
-    revalidatePath("/departments");
-    return toEmployee(rec);
-  } catch (err) {
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      throw new Error("An employee with that email already exists.");
+export async function updateEmployee(id: string, data: EmployeeInput): Promise<ActionResult<Employee>> {
+  return toResult(async () => {
+    await assertCanManageEmployees();
+    await validateEmployeeInput(data);
+    try {
+      const rec = await prisma.employee.update({
+        where: { id },
+        data,
+        include: { department: true },
+      });
+      revalidatePath("/employees");
+      revalidatePath("/departments");
+      return toEmployee(rec);
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        throw new ActionError("An employee with that email already exists.");
+      }
+      throw err;
     }
-    throw err;
-  }
+  });
 }
 
 // DELETE — remove an employee.
-export async function deleteEmployee(id: string): Promise<void> {
-  await assertCanManageEmployees();
-  await prisma.employee.delete({ where: { id } });
-  revalidatePath("/employees");
-  revalidatePath("/departments");
+export async function deleteEmployee(id: string): Promise<ActionResult<void>> {
+  return toResult(async () => {
+    await assertCanManageEmployees();
+    await assertNotDemo();
+    await prisma.employee.delete({ where: { id } });
+    revalidatePath("/employees");
+    revalidatePath("/departments");
+  });
 }
 
 /*
@@ -141,8 +150,8 @@ export async function deleteEmployee(id: string): Promise<void> {
 */
 function cleanIds(ids: string[]): string[] {
   const unique = [...new Set(ids.filter((id) => typeof id === "string" && id.length > 0))];
-  if (unique.length === 0) throw new Error("No employees selected.");
-  if (unique.length > 500) throw new Error("Please select 500 or fewer employees at a time.");
+  if (unique.length === 0) throw new ActionError("No employees selected.");
+  if (unique.length > 500) throw new ActionError("Please select 500 or fewer employees at a time.");
   return unique;
 }
 
@@ -153,34 +162,41 @@ function revalidateEmployeePages() {
 }
 
 // Move everyone selected into one department (null = unassigned).
-export async function bulkSetDepartment(ids: string[], departmentId: string | null): Promise<number> {
-  await assertCanManageEmployees();
-  const list = cleanIds(ids);
-  if (departmentId) {
-    const exists = await prisma.department.findUnique({ where: { id: departmentId }, select: { id: true } });
-    if (!exists) throw new Error("That department no longer exists.");
-  }
-  const { count } = await prisma.employee.updateMany({ where: { id: { in: list } }, data: { departmentId } });
-  revalidateEmployeePages();
-  return count;
+export async function bulkSetDepartment(ids: string[], departmentId: string | null): Promise<ActionResult<number>> {
+  return toResult(async () => {
+    await assertCanManageEmployees();
+    const list = cleanIds(ids);
+    if (departmentId) {
+      const exists = await prisma.department.findUnique({ where: { id: departmentId }, select: { id: true } });
+      if (!exists) throw new ActionError("That department no longer exists.");
+    }
+    const { count } = await prisma.employee.updateMany({ where: { id: { in: list } }, data: { departmentId } });
+    revalidateEmployeePages();
+    return count;
+  });
 }
 
 // Set the same status (Active / On Leave / Remote) for everyone selected.
-export async function bulkSetStatus(ids: string[], status: EmployeeStatus): Promise<number> {
-  await assertCanManageEmployees();
-  const list = cleanIds(ids);
-  if (!employeeStatuses.includes(status)) throw new Error("Invalid status.");
-  const { count } = await prisma.employee.updateMany({ where: { id: { in: list } }, data: { status } });
-  revalidateEmployeePages();
-  return count;
+export async function bulkSetStatus(ids: string[], status: EmployeeStatus): Promise<ActionResult<number>> {
+  return toResult(async () => {
+    await assertCanManageEmployees();
+    const list = cleanIds(ids);
+    if (!employeeStatuses.includes(status)) throw new ActionError("Invalid status.");
+    const { count } = await prisma.employee.updateMany({ where: { id: { in: list } }, data: { status } });
+    revalidateEmployeePages();
+    return count;
+  });
 }
 
 // Delete everyone selected (their leave, attendance, reviews and payslips go
 // with them via the database's cascade rules; linked logins are kept but unlinked).
-export async function bulkDeleteEmployees(ids: string[]): Promise<number> {
-  await assertCanManageEmployees();
-  const list = cleanIds(ids);
-  const { count } = await prisma.employee.deleteMany({ where: { id: { in: list } } });
-  revalidateEmployeePages();
-  return count;
+export async function bulkDeleteEmployees(ids: string[]): Promise<ActionResult<number>> {
+  return toResult(async () => {
+    await assertCanManageEmployees();
+    await assertNotDemo();
+    const list = cleanIds(ids);
+    const { count } = await prisma.employee.deleteMany({ where: { id: { in: list } } });
+    revalidateEmployeePages();
+    return count;
+  });
 }

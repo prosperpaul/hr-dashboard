@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { updateMyName, changeMyPassword } from "@/lib/account-actions";
+import { unwrap } from "@/lib/unwrap";
 import { deptTint } from "@/lib/dept-tint";
 import { buttonClass } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/form";
@@ -160,7 +161,7 @@ export default function AccountSettings({
     setNameMsg(null);
     startNameTransition(async () => {
       try {
-        await updateMyName(name);
+        await unwrap(updateMyName(name));
         setSavedName(name.trim());
         setNameMsg({ ok: true, text: "Name updated. It'll show everywhere after your next sign-in." });
       } catch (err) {
@@ -178,7 +179,7 @@ export default function AccountSettings({
     }
     startPwTransition(async () => {
       try {
-        await changeMyPassword(currentPw, newPw);
+        await unwrap(changeMyPassword(currentPw, newPw));
         setCurrentPw("");
         setNewPw("");
         setConfirmPw("");

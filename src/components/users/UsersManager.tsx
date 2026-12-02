@@ -24,6 +24,7 @@ import {
 } from "@/lib/permissions";
 import { deptTint } from "@/lib/dept-tint";
 import { createUser, updateUser, deleteUser, type UserRow, type UserInput } from "@/lib/user-actions";
+import { unwrap } from "@/lib/unwrap";
 
 type EmployeeOption = { id: string; name: string; title: string; department: string | null };
 
@@ -244,7 +245,7 @@ export default function UsersManager({
     };
     startTransition(async () => {
       try {
-        const saved = draft.id === "new" ? await createUser(input) : await updateUser(draft.id, input);
+        const saved = draft.id === "new" ? await unwrap(createUser(input)) : await unwrap(updateUser(draft.id, input));
         router.refresh();
         setDraft({ id: saved.id, name: saved.name, email: saved.email, role: saved.role, employeeId: saved.employeeId ?? "", password: "" });
         setMsg({ ok: true, text: draft.id === "new" ? "Account created. Share the starting password with them securely." : "Changes saved." });
@@ -259,7 +260,7 @@ export default function UsersManager({
     if (!editingUser) return;
     startTransition(async () => {
       try {
-        await deleteUser(editingUser.id);
+        await unwrap(deleteUser(editingUser.id));
         setConfirmDelete(false);
         setDraft(null);
         router.refresh();

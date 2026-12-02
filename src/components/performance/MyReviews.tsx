@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Award, CheckCircle2, Send } from "lucide-react";
 import { ratingLabel, type ReviewRow } from "@/lib/performance";
 import { acknowledgeReview } from "@/lib/performance-actions";
+import { unwrap } from "@/lib/unwrap";
 import Stars from "./Stars";
 import Avatar from "@/components/ui/PersonAvatar";
 import EmptyState from "@/components/ui/EmptyState";
@@ -21,7 +22,7 @@ export default function MyReviews({ initialReviews }: { initialReviews: ReviewRo
   function handleAcknowledge(review: ReviewRow) {
     startTransition(async () => {
       try {
-        await acknowledgeReview(review.id);
+        await unwrap(acknowledgeReview(review.id));
         setList((prev) => prev.map((r) => (r.id === review.id ? { ...r, status: "Acknowledged" } : r)));
       } catch (err) {
         window.alert(err instanceof Error ? err.message : "Could not acknowledge the review.");

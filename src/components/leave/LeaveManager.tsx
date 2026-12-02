@@ -12,6 +12,7 @@ import {
   type LeaveEmployee,
 } from "@/lib/leave";
 import { createLeaveRequest, setLeaveStatus, deleteLeaveRequest } from "@/lib/leave-actions";
+import { unwrap } from "@/lib/unwrap";
 import LeaveRequestModal from "./LeaveRequestModal";
 import LeaveCalendar from "./LeaveCalendar";
 import LeaveQueue from "./LeaveQueue";
@@ -158,8 +159,8 @@ export default function LeaveManager({
       }
     });
   }
-  const handleSave = (data: LeaveInput) => act(() => createLeaveRequest(data), () => setModalOpen(false));
-  const handleStatus = (row: LeaveRow, status: "Approved" | "Rejected") => act(() => setLeaveStatus(row.id, status));
+  const handleSave = (data: LeaveInput) => act(() => unwrap(createLeaveRequest(data)), () => setModalOpen(false));
+  const handleStatus = (row: LeaveRow, status: "Approved" | "Rejected") => act(() => unwrap(setLeaveStatus(row.id, status)));
   // Deleting asks first, in a small sheet (ConfirmSheet) instead of the
   // browser's plain confirm() box.
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -170,7 +171,7 @@ export default function LeaveManager({
       message: `${what} ${row.type.toLowerCase()} request (${formatLeaveRange(row.startDate, row.endDate)})?`,
       confirmLabel: isSelf ? "Cancel request" : "Delete request",
       danger: true,
-      onConfirm: () => act(() => deleteLeaveRequest(row.id)),
+      onConfirm: () => act(() => unwrap(deleteLeaveRequest(row.id))),
     });
   }
 

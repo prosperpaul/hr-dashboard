@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Pencil, Trash2, Send, Undo2, Search, Download, Award, Check, Lock, Star, ChevronDown, Workflow, CircleCheck, Clock, type LucideIcon } from "lucide-react";
 import { ratingLabel, periodSortKey, type ReviewRow, type ReviewInput, type PerfEmployee } from "@/lib/performance";
 import { createReview, updateReview, setReviewStatus, deleteReview } from "@/lib/performance-actions";
+import { unwrap } from "@/lib/unwrap";
 import { deptBadgeClass } from "@/lib/dept-tint";
 import ReviewFormModal from "./ReviewFormModal";
 import Avatar from "@/components/ui/PersonAvatar";
@@ -206,19 +207,19 @@ export default function PerformanceManager({ reviews, employees }: { reviews: Re
     });
   }
   const handleSave = (data: ReviewInput, id?: string) => {
-    run(() => (id ? updateReview(id, data) : createReview(data)), () => {
+    run(() => (id ? unwrap(updateReview(id, data)) : unwrap(createReview(data))), () => {
       setModal(null);
       if (!id && data.period) setPeriod(data.period.trim()); // jump to the cycle you just added to
     });
   };
-  const share = (r: ReviewRow, status: "Submitted" | "Draft") => run(() => setReviewStatus(r.id, status));
+  const share = (r: ReviewRow, status: "Submitted" | "Draft") => run(() => unwrap(setReviewStatus(r.id, status)));
   function remove(r: ReviewRow) {
     setConfirm({
       title: "Delete this review?",
       message: `${r.employeeName}'s ${r.period} review will be permanently deleted.`,
       confirmLabel: "Delete review",
       danger: true,
-      onConfirm: () => run(() => deleteReview(r.id)),
+      onConfirm: () => run(() => unwrap(deleteReview(r.id))),
     });
   }
 

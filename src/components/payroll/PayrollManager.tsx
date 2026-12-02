@@ -35,6 +35,7 @@ import {
   type PayslipRow,
 } from "@/lib/payroll";
 import { setSalary, createPayRun, finalizePayRun, deletePayRun } from "@/lib/payroll-actions";
+import { unwrap } from "@/lib/unwrap";
 import PageHeader from "@/components/ui/PageHeader";
 import ResponsiveList from "@/components/ui/ResponsiveList";
 import ListRow from "@/components/ui/ListRow";
@@ -233,13 +234,13 @@ export default function PayrollManager({
   }
   function handleSaveSalary(employeeId: string, salary: number) {
     run(async () => {
-      await setSalary(employeeId, salary);
+      await unwrap(setSalary(employeeId, salary));
       setSalaryModalOpen(false);
     });
   }
   function handleCreateRun(period: string) {
     run(async () => {
-      await createPayRun(period);
+      await unwrap(createPayRun(period));
       setRunModalOpen(false);
     });
   }
@@ -249,7 +250,7 @@ export default function PayrollManager({
       title: "Finalize this pay run?",
       message: "It will be locked, and employees will be able to see their payslips.",
       confirmLabel: "Finalize & lock",
-      onConfirm: () => run(() => finalizePayRun(id)),
+      onConfirm: () => run(() => unwrap(finalizePayRun(id))),
     });
   }
   function handleDeleteRun(id: string, period: string) {
@@ -258,7 +259,7 @@ export default function PayrollManager({
       message: "The run and all of its payslips will be removed. This can't be undone.",
       confirmLabel: "Delete run",
       danger: true,
-      onConfirm: () => run(() => deletePayRun(id)),
+      onConfirm: () => run(() => unwrap(deletePayRun(id))),
     });
   }
   function editSalary(s: SalaryRow) {

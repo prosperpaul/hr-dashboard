@@ -28,6 +28,7 @@ import {
   bulkDeleteEmployees,
   type EmployeeInput,
 } from "@/lib/employee-actions";
+import { unwrap } from "@/lib/unwrap";
 import StatusBadge, { EmployeeStatusText } from "./StatusBadge";
 import EmployeeAvatar from "./EmployeeAvatar";
 import EmployeeFormModal from "./EmployeeFormModal";
@@ -206,8 +207,8 @@ export default function EmployeesManager({
   // the "Welcome to the team" success screen for the new person.
   const handleSave = (data: EmployeeInput, id?: string) =>
     id
-      ? run(() => updateEmployee(id, data), () => setModalOpen(false))
-      : run(() => createEmployee(data), (emp) => setCreated(emp));
+      ? run(() => unwrap(updateEmployee(id, data)), () => setModalOpen(false))
+      : run(() => unwrap(createEmployee(data)), (emp) => setCreated(emp));
   function handleDelete(e: Employee) {
     setMenuFor(null);
     setConfirm({
@@ -215,7 +216,7 @@ export default function EmployeesManager({
       message: "Their leave, attendance, reviews and payslips are deleted too. This can't be undone.",
       confirmLabel: "Remove employee",
       danger: true,
-      onConfirm: () => run(() => deleteEmployee(e.id)),
+      onConfirm: () => run(() => unwrap(deleteEmployee(e.id))),
     });
   }
   function bulkDept(value: string) {
@@ -228,7 +229,7 @@ export default function EmployeesManager({
       title: "Change department?",
       message: `Move ${who} to ${name}?`,
       confirmLabel: "Move",
-      onConfirm: () => run(() => bulkSetDepartment(ids, target)),
+      onConfirm: () => run(() => unwrap(bulkSetDepartment(ids, target))),
     });
   }
   function bulkStatus(value: string) {
@@ -239,7 +240,7 @@ export default function EmployeesManager({
       title: "Change status?",
       message: `Set ${who} to "${value}"?`,
       confirmLabel: "Change status",
-      onConfirm: () => run(() => bulkSetStatus(ids, value as EmployeeStatus)),
+      onConfirm: () => run(() => unwrap(bulkSetStatus(ids, value as EmployeeStatus))),
     });
   }
   function bulkDelete() {
@@ -249,7 +250,7 @@ export default function EmployeesManager({
       message: "All their leave, attendance, reviews and payslips are deleted too. This can't be undone.",
       confirmLabel: "Delete",
       danger: true,
-      onConfirm: () => run(() => bulkDeleteEmployees(ids), () => setSelected(new Set())),
+      onConfirm: () => run(() => unwrap(bulkDeleteEmployees(ids)), () => setSelected(new Set())),
     });
   }
 

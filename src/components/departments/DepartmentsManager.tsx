@@ -21,6 +21,7 @@ import {
   type DepartmentRow,
   type DepartmentInput,
 } from "@/lib/department-actions";
+import { unwrap } from "@/lib/unwrap";
 import { deptTint } from "@/lib/dept-tint";
 import DepartmentFormModal from "./DepartmentFormModal";
 import FilterBar from "@/components/ui/FilterBar";
@@ -133,8 +134,8 @@ export default function DepartmentsManager({
   function handleSave(data: DepartmentInput, id?: string) {
     startTransition(async () => {
       try {
-        if (id) await updateDepartment(id, data);
-        else await createDepartment(data);
+        if (id) await unwrap(updateDepartment(id, data));
+        else await unwrap(createDepartment(data));
         setModalOpen(false);
         router.refresh(); // re-fetch the server data so counts stay correct
       } catch (err) {
@@ -156,7 +157,7 @@ export default function DepartmentsManager({
       onConfirm: () =>
         startTransition(async () => {
           try {
-            await deleteDepartment(dept.id);
+            await unwrap(deleteDepartment(dept.id));
             router.refresh();
           } catch (err) {
             window.alert(err instanceof Error ? err.message : "Could not delete this department.");

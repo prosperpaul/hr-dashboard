@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Mail, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { Employee } from "@/lib/sample-data";
 import { updateEmployee, deleteEmployee, type EmployeeInput } from "@/lib/employee-actions";
+import { unwrap } from "@/lib/unwrap";
 import EmployeeFormModal from "./EmployeeFormModal";
 import ConfirmSheet, { type Confirmation } from "./ConfirmSheet";
 import type { DeptOption } from "./EmployeesManager";
@@ -44,7 +45,7 @@ export default function ProfileActions({
     if (!id) return;
     startTransition(async () => {
       try {
-        await updateEmployee(id, data);
+        await unwrap(updateEmployee(id, data));
         setOpen(false);
         router.refresh(); // reload the profile with the new details
       } catch (err) {
@@ -62,7 +63,7 @@ export default function ProfileActions({
       onConfirm: () =>
         startTransition(async () => {
           try {
-            await deleteEmployee(employee.id);
+            await unwrap(deleteEmployee(employee.id));
             router.push("/employees"); // the profile no longer exists — back to the directory
           } catch (err) {
             window.alert(err instanceof Error ? err.message : "Something went wrong.");

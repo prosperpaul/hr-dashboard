@@ -48,3 +48,6 @@ export function isDemoUser(email?: string | null): boolean {
 
 export const DEMO_LOCKED_MESSAGE =
   "This is disabled in the public demo so visitors can't lock each other out. Everything else works — and the data resets every night.";
+
+export const DEMO_DELETE_MESSAGE =
+  "Deleting is turned off in the public demo, so the next visitor still has data to explore. Adding, editing and approving all work — and the data resets every night.";
