@@ -94,10 +94,14 @@ export default function LoginPage() {
     // min-h-dvh = the *visible* screen height on phones (100vh would be taller
     // than the screen while the browser's address bar is showing).
     <main className="flex min-h-dvh w-full overflow-x-hidden bg-bg">
-      {/* ───────────── Left: navy brand panel (desktop only) ───────────── */}
+      {/* ───────────── Left: navy brand panel (desktop only) ─────────────
+          Exactly one screen tall and pinned (sticky) while the form side
+          scrolls. Without this it stretched to the height of the whole form
+          column — much taller than the screen in demo mode — which pushed the
+          headline below the fold and left a big empty navy area on top. */}
       <section
         aria-label="About HR Dashboard"
-        className="relative hidden flex-col justify-between overflow-hidden bg-navy p-10 text-on-navy lg:flex lg:w-[56%] xl:p-16"
+        className="relative hidden flex-col justify-between overflow-hidden bg-navy p-10 text-on-navy lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[56%] lg:self-start xl:p-16"
       >
         {/* Top row: product pill + security pill */}
         <header className="flex items-center justify-between gap-4">
