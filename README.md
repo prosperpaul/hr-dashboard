@@ -6,6 +6,8 @@ An HR tool for a small company: the HR team manages people, leave, attendance, r
 
 **Live demo:** [hr-dashboard-six-nu.vercel.app](https://hr-dashboard-six-nu.vercel.app/) — pick a role on the login page and you're in with one click. Sample data resets every night.
 
+![The HR overview: headcount trend, key numbers and what needs attention](docs/screenshots/overview-hr.png)
+
 ## Try each role
 
 What you can see and do depends on who you are, and the server enforces it on every request — not just the UI.
@@ -19,6 +21,8 @@ What you can see and do depends on who you are, and the server enforces it on ev
 
 Log in as the Employee and the Recruitment and User accounts pages don't even appear in the menu; open them by URL and you get an access-denied page with no data loaded.
 
+![The Employee's leave page: only their own requests and allowance](docs/screenshots/employee-leave.png)
+
 ## Features
 
 - **People** — employee directory with search, filters and bulk actions; profile pages; departments with headcount trends
@@ -28,6 +32,8 @@ Log in as the Employee and the Recruitment and User accounts pages don't even ap
 - **Recruitment** — job postings and a candidate pipeline
 - **Payroll** — salaries, monthly pay runs, payslips (snapshotted so history never changes)
 - Mobile-first design with a phone tab bar, light/dark themes and keyboard/screen-reader support
+
+<img src="docs/screenshots/mobile-overview.png" alt="The overview on a phone, with the bottom tab bar" width="300">
 
 ## Built with
 
